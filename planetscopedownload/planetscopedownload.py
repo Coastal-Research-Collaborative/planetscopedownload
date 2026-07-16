@@ -206,7 +206,7 @@ def download_results(results, sitename:str, data_dir:str, overwrite=False):
 
 
 
-def retrieve_imagery_from_ids(sitename:str, image_ids:list[str], data_dir:str='data', auth=None, planet_api_key:str=None, polygon:list[list[float]]=None, max_poll_itterations:int=200):
+def retrieve_imagery_from_ids(sitename:str, image_ids:list[str], data_dir:str='data', auth=None, planet_api_key:str=None, polygon:list[list[float]]=None, product:str='toar', max_poll_itterations:int=200):
     """
     Given item ids this will download the items (a pulygon can be given which will results in the downloaded images being cropped to that AOI)
 
@@ -236,7 +236,7 @@ def retrieve_imagery_from_ids(sitename:str, image_ids:list[str], data_dir:str='d
         {
             'item_ids': image_ids,
             'item_type': "PSScene",
-            "product_bundle":"analytic_udm2"
+            "product_bundle":"analytic_sr_udm2" if product=='sr' else  'analytic_udm2'
         }
     ]
 
@@ -263,13 +263,14 @@ def retrieve_imagery_from_ids(sitename:str, image_ids:list[str], data_dir:str='d
         tools.append(clip)
 
     # may need to add more specificity here (different TOAR for different sites/satalitess)
-    toar = {
-        "toar": {
-            "scale_factor": 10000
+    if product != 'sr':
+        toar = {
+            "toar": {
+                "scale_factor": 10000
+            }
         }
-    }
+        tools.append(toar)
 
-    tools.append(toar)
     request_clip = {
         "name": sitename,
         "products": products,
@@ -302,7 +303,7 @@ def retrieve_imagery_from_ids(sitename:str, image_ids:list[str], data_dir:str='d
     return True
 
 
-def retrieve_imagery(sitename:str, start_date:str, end_date:str, planet_api_key:str=None, data_dir:str='data', polygon=None, max_poll_itterations:int=200):
+def retrieve_imagery(sitename:str, start_date:str, end_date:str, planet_api_key:str=None, data_dir:str='data', polygon=None, cloud_limit=0.1, product:str='toar', max_poll_itterations:int=200):
     """
 
     :param sitename: str the name of the side (folders will be created based on this)
@@ -352,7 +353,7 @@ def retrieve_imagery(sitename:str, start_date:str, end_date:str, planet_api_key:
         "type": "RangeFilter",
         "field_name": "cloud_cover",
         "config": {
-            'lt': 0.1 # images must be less than 0.1 cloudyness
+            'lt': cloud_limit # images must be less than 0.1 cloudyness
         }
     }
 
@@ -390,6 +391,7 @@ def retrieve_imagery(sitename:str, start_date:str, end_date:str, planet_api_key:
         auth=auth, 
         planet_api_key=None, # auth is given so no need planet_api_key
         polygon=polygon, 
+        product=product,
         max_poll_itterations=max_poll_itterations)
 
 
